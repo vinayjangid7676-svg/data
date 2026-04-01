@@ -18,21 +18,39 @@ db.getConnection()
     .then(() => console.log("✅ Database Connected!"))
     .catch(err => console.error("❌ DB Connection Failed:", err.message));
 
-// DELETE Trade
-app.delete('/api/trades/delete/:id', async (req, res) => {
-    const { id } = req.params; // Frontend se aayi hui ID
+const verifyToken = (req, res, next) => {
+    // Header check karein
+    const authHeader = req.headers['authorization']; 
+    
+    if (!authHeader) {
+        return res.status(403).json({ message: "Token missing!" });
+    }
+    // "Bearer <token>" mein se sirf <token> nikalne ke liye split karein
+    const token = authHeader.split(" ")[1];
+    jwt.verify(token, JWT_SECRET, (err, decoded) => {
+        if (err) {
+            return res.status(401).json({ message: "Invalid or Expired Token" });
+        }
+        req.user = decoded;
+        next(); 
+    });
+};
+// 3. Delete Trade (Security check: wahi user delete kar sake jiska trade hai)
+app.delete('/api/trades/delete/:id', verifyToken, async (req, res) => {
+    const { id } = req.params;
+    const userId = req.user.id;
 
     try {
-        const [result] = await db.query('DELETE FROM trades WHERE id = ?', [id]);
+        // Sirf wahi trade delete hoga jiska ID match karega AND user_id match karega
+        const [result] = await db.query('DELETE FROM trades WHERE id = ? AND user_id = ?', [id, userId]);
 
         if (result.affectedRows > 0) {
-            res.status(200).json({ success: true, message: "Trade deleted successfully" });
+            res.status(200).json({ success: true, message: "Trade deleted" });
         } else {
-            res.status(404).json({ success: false, message: "Trade not found" });
+            res.status(403).json({ success: false, message: "Unauthorized or not found" });
         }
     } catch (err) {
-        console.error("Delete Error:", err);
-        res.status(500).json({ error: "Delete operation failed" });
+        res.status(500).json({ error: "Delete failed" });
     }
 });
 // UPDATE Trade
@@ -45,22 +63,27 @@ app.put('/api/trades/:id', async (req, res) => {
     }
 });
 
-// 1. Get All Trades
-app.get('/api/trades', async (req, res) => {
+// 1. Get Trades (Sirf logged-in user ki)
+app.get('/api/trades', verifyToken, async (req, res) => {
     try {
-        const rows = await JournalModel.findAll();
+        const userId = req.user.id; // Token se nikali gayi ID
+        // Model mein userId pass karein
+        const rows = await JournalModel.findByUser(userId); 
         res.json(rows);
     } catch (err) {
         res.status(500).json({ error: "Fetch failed" });
     }
 });
 
-// 2. Add New Trade
-app.post('/api/trades', async (req, res) => {
+// 2. Add New Trade (User ID ke saath save karein)
+app.post('/api/trades', verifyToken, async (req, res) => {
     try {
-        const result = await JournalModel.create(req.body);
-        res.json({ message: "Trade Added!", id: result.insertId });
+        // Frontend se aaye data mein backend ki decoded ID merge karein
+        const tradeData = { ...req.body, user_id: req.user.id }; 
+        const result = await JournalModel.create(tradeData);
+        res.json({ success: true, message: "Trade Added!", id: result.insertId });
     } catch (err) {
+        console.error("Insert Error:", err);
         res.status(500).json({ error: "Insert failed" });
     }
 });
@@ -140,25 +163,6 @@ app.post("/reset-password", async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 });
-
-const verifyToken = (req, res, next) => {
-    // Header check karein
-    const authHeader = req.headers['authorization']; 
-    
-    if (!authHeader) {
-        return res.status(403).json({ message: "Token missing!" });
-    }
-    // "Bearer <token>" mein se sirf <token> nikalne ke liye split karein
-    const token = authHeader.split(" ")[1];
-    jwt.verify(token, JWT_SECRET, (err, decoded) => {
-        if (err) {
-            return res.status(401).json({ message: "Invalid or Expired Token" });
-        }
-        req.user = decoded;
-        next(); 
-    });
-};
-
 // --- SIGNUP ROUTE ---
 app.post("/signup", async (req, res) => {
   try {

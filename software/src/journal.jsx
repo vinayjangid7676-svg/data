@@ -31,16 +31,18 @@ const [selectedEmotion, setSelectedEmotion] = useState("all");
         "January", "February", "March", "April", "May", "June",
         "July", "August", "September", "October", "November", "December"
     ];
-    // 1. Fetch data from MySQL on Load
-    const fetchTrades = async () => {
-        try {
-            const res = await axios.get('http://localhost:5199/api/trades');
-            setTrades(res.data);
-        } catch (err) {
-            console.error("Error fetching data:", err);
-        }
-    };
-
+ // TradingJournal.js mein fetchTrades function ko aise update karein
+const fetchTrades = async () => {
+    const token = localStorage.getItem('token'); // Login ke waqt jo save kiya tha
+    try {
+        const res = await axios.get('http://localhost:5199/api/trades', {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        setTrades(res.data);
+    } catch (err) {
+        console.error("Fetch error:", err);
+    }
+};
     useEffect(() => {
         fetchTrades();
     }, []);
@@ -73,19 +75,45 @@ const [selectedEmotion, setSelectedEmotion] = useState("all");
         }
     };
     // 3. Form submit (Post to DB)
-    const addTrade = async (e) => {
-        e.preventDefault();
-        try {
-            await axios.post('http://localhost:5199/api/trades', formData);
-            fetchTrades(); // Refresh table
-            // Reset form
-            setFormData({ trade_date: '', symbol: '', strategy: '200 EMA', emotions: "Neutral", type: 'LONG', rr: '', pnl: '' });
-            alert("Trade Committed to Ledger!");
-        } catch (err) {
-            console.error("Submission error:", err);
+const addTrade = async (e) => {
+    e.preventDefault();
+    
+    // 1. Token nikaalein (Jo login ke waqt save kiya tha)
+    const token = localStorage.getItem('token');
+
+    try {
+        // 2. Axios POST request mein headers bhejein
+        await axios.post('http://localhost:5199/api/trades', formData, {
+            headers: {
+                Authorization: `Bearer ${token}` // Ye sabse zaroori hai
+            }
+        });
+
+        fetchTrades(); // Refresh table
+        
+        // 3. Reset form (Note: user_id ko blank rakh sakte hain kyunki backend req.user.id se lega)
+        setFormData({ 
+            trade_date: '', 
+            symbol: '', 
+            strategy: '200 EMA', 
+            emotions: "Neutral", 
+            type: 'LONG', 
+            rr: '', 
+            pnl: '',
+            
+        });
+
+        alert("Trade Committed to Ledger!");
+    } catch (err) {
+        console.error("Submission error:", err);
+        // Agar 403 error hai toh iska matlab login session expire ho gaya ho sakta hai
+        if (err.response && err.response.status === 403) {
+            alert("Session expired or Unauthorized. Please login again.");
+        } else {
             alert("Failed to save trade.");
         }
-    };
+    }
+};
 
     const clearAll = () => {
         if (window.confirm("Are you sure you want to erase all history?")) {
