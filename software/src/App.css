@@ -1,0 +1,469 @@
+:root {
+            --phoenix-orange: #ff4d00;
+            --market-green: #00ff88;
+            --market-red: #ff3366;
+            --bg-dark: #050505;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Space Grotesk', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .journal-container {
+            height: 90vh;
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(40px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 30px;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            box-shadow: 0 0 100px rgba(0, 0, 0, 0.8);
+            overflow: hidden;
+        }
+
+        .sidebar {
+            background: rgba(0, 0, 0, 0.4);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            overflow-y: auto;
+        }
+
+        input,
+        select {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 12px;
+            border-radius: 12px;
+            color: white;
+            outline: none;
+            transition: 0.3s;
+            font-family: 'JetBrains Mono', monospace;
+            width: 100%;
+            font-size: 15px;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--phoenix-orange);
+            box-shadow: 0 0 15px rgba(255, 77, 0, 0.1);
+        }
+
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+
+        select option {
+            background-color: #000000;
+            color: white;
+        }
+
+        .btn-log {
+            background: var(--phoenix-orange);
+            color: white;
+            font-weight: bold;
+            padding: 15px;
+            border-radius: 12px;
+            transition: 0.4s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 16px;
+        }
+
+        .table-wrapper {
+            flex: 1;
+            overflow-y: auto;
+            margin-right: -10px;
+            padding-right: 10px;
+        }
+
+        .trade-row {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            font-size: 15px;
+        }
+
+        .profit {
+            color: var(--market-green);
+        }
+
+        .loss {
+            color: var(--market-red);
+        }
+
+        .strategy-badge {
+            padding: 5px 12px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #000;
+            display: inline-block;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--phoenix-orange);
+            border-radius: 10px;
+        }
+        
+
+/* LOGIN FORM */
+/* Reset & Base Styles */
+.auth-container {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f4f7fe;
+    padding: 20px;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.auth-wrapper {
+    display: flex;
+    width: 100%;
+    max-width: 950px;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    min-height: 550px;
+}
+
+/* Left Panel */
+.auth-side-panel {
+    flex: 1;
+    background: linear-gradient(135deg, #0d6efd 0%, #0046af 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    text-align: center;
+}
+
+.auth-panel-content h2 {
+    font-size: 2.5rem;
+    margin-bottom: 20px;
+    font-weight: 700;
+}
+
+.auth-panel-content p {
+    font-size: 1.1rem;
+    margin-bottom: 30px;
+    opacity: 0.9;
+    line-height: 1.6;
+}
+
+.auth-ghost-btn {
+    background: transparent;
+    border: 2px solid white;
+    color: white;
+    padding: 12px 40px;
+    border-radius: 50px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.auth-ghost-btn:hover {
+    background: white;
+    color: #0d6efd;
+}
+
+/* Right Side Form */
+.auth-form-section {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+}
+
+.auth-form-container {
+    width: 100%;
+    max-width: 350px;
+}
+
+.auth-header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.auth-header h3 {
+    color: #0d6efd;
+    font-size: 1.8rem;
+    margin-bottom: 8px;
+}
+
+.auth-header p {
+    color: #777;
+    font-size: 0.9rem;
+}
+
+/* Form Inputs */
+.auth-field {
+    margin-bottom: 20px;
+}
+
+.auth-field label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #333;
+}
+
+.auth-field input {
+    width: 100%;
+    padding: 12px 15px;
+    border-radius: 10px;
+    border: 1px solid #ddd;
+    background: #f9f9f9;
+    font-size: 1rem;
+    transition: 0.3s;
+    box-sizing: border-box; /* Padding handling */
+}
+
+.auth-field input:focus {
+    outline: none;
+    border-color: #0d6efd;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(13, 110, 253, 0.1);
+}
+
+/* Extras & Buttons */
+.auth-extras {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    margin-bottom: 25px;
+}
+
+.auth-link {
+    color: #0d6efd;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.auth-primary-btn {
+    width: 100%;
+    background: #0d6efd;
+    color: white;
+    border: none;
+    padding: 14px;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(13, 110, 253, 0.2);
+    transition: 0.3s;
+}
+
+.auth-primary-btn:hover {
+    background: #0a58ca;
+    transform: translateY(-2px);
+}
+
+.auth-mobile-switch {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 0.9rem;
+    color: #666;
+}
+
+.auth-mobile-switch span {
+    color: #0d6efd;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .auth-wrapper {
+        flex-direction: column;
+        max-width: 450px;
+    }
+    .auth-side-panel {
+        display: none; /* Mobile par blue panel chupa diya */
+    }
+}
+/* Google Font Import - Optional but recommended for a clean look */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap');
+
+.auth-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); /* Deep Trading Dark Blue */
+  font-family: 'Inter', sans-serif;
+  padding: 20px;
+}
+
+.auth-card {
+  background: #ffffff;
+  padding: 40px;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+  width: 100%;
+  max-width: 400px;
+  text-align: center;
+}
+
+.auth-header h2 {
+  color: #1e293b;
+  margin-bottom: 25px;
+  font-weight: 600;
+  font-size: 24px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.input-group {
+  text-align: left;
+}
+
+.input-group input {
+  width: 100%;
+  padding: 12px 15px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  box-sizing: border-box; /* padding fix */
+  transition: border-color 0.3s ease;
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: #3b82f6; /* Focus Blue */
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+}
+
+.forgot-link-container span {
+  color: #3b82f6;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.forgot-link-container span:hover {
+  color: #2563eb;
+  text-decoration: underline;
+}
+
+.auth-btn {
+  background-color: #3b82f6;
+  color: white;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.3s ease;
+  margin-top: 10px;
+}
+
+.auth-btn:hover {
+  background-color: #2563eb;
+}
+
+.auth-footer {
+  margin-top: 20px;
+  font-size: 14px;
+  color: #64748b;
+}
+
+.auth-footer p {
+  cursor: pointer;
+  color: #3b82f6;
+  font-weight: 500;
+}
+
+.auth-footer p:hover {
+  text-decoration: underline;
+}
+
+.back-link {
+  font-size: 14px;
+  color: #64748b;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.back-link:hover {
+  color: #1e293b;
+  text-decoration: underline;
+}
+
+/* Google Login Button Container Fix */
+.auth-form > div {
+  display: flex;
+  justify-content: center;
+  margin: 5px 0;
+}
+
+/* Message styling fix for better visibility */
+.auth-card .message-box {
+  margin-top: 15px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+/* Input fields ke andar ke text ko black/dark karne ke liye */
+.input-group input {
+  width: 100%;
+  padding: 12px 15px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 15px;
+  
+  /* --- Yeh teen lines sabse important hain --- */
+  color: #1e293b !important; /* Text color ko dark blue-black karega */
+  background-color: #ffffff !important; /* Background ko pure white rakhega */
+  caret-color: #3b82f6; /* Cursor ka color blue karega */
+  
+  box-sizing: border-box;
+  transition: all 0.3s ease;
+}
+
+/* Jab user input box ke andar click kare (Focus state) */
+.input-group input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  color: #000000; /* Focus hone par pure black text */
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Placeholder ka color thoda light grey takki hint dikhe */
+.input-group input::placeholder {
+  color: #94a3b8;
+  font-weight: 400;
+}
