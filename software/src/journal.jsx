@@ -90,7 +90,10 @@ const addTrade = async (e) => {
         });
 
         fetchTrades(); // Refresh table
-        
+           
+
+
+        // jjj
         // 3. Reset form (Note: user_id ko blank rakh sakte hain kyunki backend req.user.id se lega)
         setFormData({ 
             trade_date: '', 
@@ -102,7 +105,6 @@ const addTrade = async (e) => {
             pnl: '',
             
         });
-
         alert("Trade Committed to Ledger!");
     } catch (err) {
         console.error("Submission error:", err);

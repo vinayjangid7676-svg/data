@@ -41,9 +41,7 @@ app.delete('/api/trades/delete/:id', verifyToken, async (req, res) => {
     const userId = req.user.id;
 
     try {
-        // Sirf wahi trade delete hoga jiska ID match karega AND user_id match karega
         const [result] = await db.query('DELETE FROM trades WHERE id = ? AND user_id = ?', [id, userId]);
-
         if (result.affectedRows > 0) {
             res.status(200).json({ success: true, message: "Trade deleted" });
         } else {
@@ -53,16 +51,6 @@ app.delete('/api/trades/delete/:id', verifyToken, async (req, res) => {
         res.status(500).json({ error: "Delete failed" });
     }
 });
-// UPDATE Trade
-app.put('/api/trades/:id', async (req, res) => {
-    try {
-        await JournalModel.update(req.params.id, req.body);
-        res.json({ message: "Trade Updated Successfully" });
-    } catch (err) {
-        res.status(500).json({ error: "Update failed" });
-    }
-});
-
 // 1. Get Trades (Sirf logged-in user ki)
 app.get('/api/trades', verifyToken, async (req, res) => {
     try {
@@ -211,3 +199,4 @@ app.post("/login", async (req, res) => {
   }
 });
 app.listen(5199, () => console.log("Server running on port 5199"));
+//VINAY
