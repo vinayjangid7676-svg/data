@@ -1,94 +1,64 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import './App.css';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
+import './App.css'; 
+
 const Auth = () => {
   const navigate = useNavigate();
-  // States
+  
+  // --- States ---
   const [isLogin, setIsLogin] = useState(true);
   const [showForgot, setShowForgot] = useState(false);
   const [step, setStep] = useState(1); // 1: Send OTP, 2: Reset Password
   const [formData, setFormData] = useState({ name: '', email: '', password: '', otp: '', newPassword: '' });
   const [message, setMessage] = useState('');
-const [messageType, setMessageType] = useState("");
+  const [messageType, setMessageType] = useState("");
+
+  // --- Trading Quotes ---
+  const tradingQuotes = [
+    { quote: "Amateurs track their profits. Professionals track their process.", author: "Market Wizards" },
+    { quote: "Your journal is your mirror. It shows you the trader you really are.", author: "Phoenix Ledger" },
+    { quote: "The goal of a successful trader is to make the best trades. Money is secondary.", author: "Alexander Elder" },
+    { quote: "In trading, the mistakes you don't record are the ones you're destined to repeat.", author: "Professional Edge" }
+  ];
+
+  const [currentQuote] = useState(() => tradingQuotes[Math.floor(Math.random() * tradingQuotes.length)]);
+
+  // --- Effects ---
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (token) navigate("/dashboard");
   }, [navigate]);
 
+  // --- Handlers ---
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
-const handleSuccess = async (credentialResponse) => {
+
+  const handleSuccess = async (credentialResponse) => {
     const token = credentialResponse.credential;
-    const res = await fetch('http://localhost:5199/api/auth/google', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ token }),
-    });
-    
-    const data = await res.json();
-    console.log("Login Successful, User Data:", data);
-  };
-  // 1. OTP Send karne ke liye
-  const handleSendOTP = async (e) => {
-    e.preventDefault();
     try {
-      const response = await fetch(`http://localhost:5199/forgot-password`, {
+      const res = await fetch('http://localhost:5199/api/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: formData.email }),
+        body: JSON.stringify({ token }),
       });
-      const data = await response.json();
-      
-      if (response.ok) {
-        setMessage("OTP sent to your email!");
-        setMessageType("success"); // Green color ke liye
-        setStep(2); 
-      } else {
-        setMessage(data.message);
-        setMessageType("error");   // Red color ke liye
+      const data = await res.json();
+      if (res.ok) {
+        localStorage.setItem('token', data.token);
+        navigate("/dashboard");
       }
     } catch (err) {
-      setMessage("Error sending OTP.");
-      setMessageType("error");     // Red color ke liye
-    }
-};
-
-  // 2. OTP Verify aur Password Update karne ke liye
-  const handleResetPassword = async (e) => {
-    e.preventDefault();
-    try {
-      const response = await fetch(`http://localhost:5199/reset-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          email: formData.email, 
-          otp: formData.otp, 
-          newPassword: formData.newPassword 
-        }),
-      });
-      const data = await response.json();
-      if (response.ok) {
-        alert("Password updated successfully!");
-        setShowForgot(false);
-        setStep(1);
-        setIsLogin(true);
-      } else {
-        setMessage(data.message);
-      }
-    } catch (err) {
-      setMessage("Failed to reset password.");
+      setMessage("Google Auth failed.");
+      setMessageType("error");
     }
   };
 
-  const handleSubmit = async (e) => {
+  const handleAuthSubmit = async (e) => {
     e.preventDefault();
     const endpoint = isLogin ? '/login' : '/signup';
     try {
-     const response = await fetch(`http://localhost:5199${endpoint}`,{
+      const response = await fetch(`http://localhost:5199${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
@@ -101,131 +71,171 @@ const handleSuccess = async (credentialResponse) => {
         } else {
           setIsLogin(true);
           setMessage("Account created! Please login.");
-           setMessageType("success");
+          setMessageType("success");
         }
       } else {
         setMessage(data.message);
         setMessageType("error");
       }
     } catch (err) {
-      setMessage("Server error.");
+      setMessage("Server connection error.");
+      setMessageType("error");
+    }
+  };
+
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    const url = step === 1 ? '/forgot-password' : '/reset-password';
+    const payload = step === 1 ? { email: formData.email } : { email: formData.email, otp: formData.otp, newPassword: formData.newPassword };
+    
+    try {
+      const response = await fetch(`http://localhost:5199${url}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (response.ok) {
+        if (step === 1) {
+          setMessage("OTP sent to your email!");
+          setMessageType("success");
+          setStep(2);
+        } else {
+          alert("Password updated! Redirecting to login...");
+          setShowForgot(false);
+          setStep(1);
+          setIsLogin(true);
+        }
+      } else {
+        setMessage(data.message);
+        setMessageType("error");
+      }
+    } catch (err) {
+      setMessage("Request failed.");
       setMessageType("error");
     }
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        <div className="auth-header">
-          <h2>
-            {showForgot ? 'Reset Password' : (isLogin ? 'Welcome Back' : 'Create Account')}
-          </h2>
-        </div>
-
-        {/* FORGOT PASSWORD FORM */}
+    <div className="auth-page-root">
+      <div className="auth-master-container">
         
-       {showForgot ? (
-  <form className="auth-form" onSubmit={step === 1 ? handleSendOTP : handleResetPassword}>
-            <div className="input-group">
-              <input 
-                type="email" name="email" placeholder="Enter Email" 
-                value={formData.email} onChange={handleChange} required 
-                disabled={step === 2} 
-              />
+        {/* LEFT: Fixed Branding & Quotes */}
+        <div className="auth-left-panel">
+          <div className="panel-overlay"></div>
+          <div className="panel-content">
+            <div className="brand-header">
+              <span className="logo-icon">▲</span>
+              <h1 className="brand-logo">PHOENIX <span>LEDGER</span></h1>
+            </div>
+            
+            <div className="quote-container">
+              <p className="quote-text">“{currentQuote.quote}”</p>
+              <p className="quote-author">— {currentQuote.author}</p>
             </div>
 
-            {step === 2 && (
-              <>
-                <div className="input-group">
-                  <input type="text" name="otp" placeholder="Enter 6-digit OTP" onChange={handleChange} required />
-                </div>
-                <div className="input-group">
-                  <input type="password" name="newPassword" placeholder="New Password" onChange={handleChange} required />
-                </div>
-              </>
-            )}
-
-            <button type="submit" className="auth-btn">
-              {step === 1 ? 'Send OTP' : 'Update Password'}
-            </button>
-            <p className="back-link" onClick={() => {setShowForgot(false); setStep(1);}}>Back to Login</p>
-            {message && (
-  <div style={{
-    padding: '10px',
-    marginBottom: '15px',
-    borderRadius: '5px',
-    textAlign: 'center',
-    backgroundColor: messageType === 'success' ? '#d4edda' : '#f8d7da', 
-    color: messageType === 'success' ? '#155724' : '#721c24',           
-    border: `1px solid ${messageType === 'success' ? '#c3e6cb' : '#f5c6cb'}`
-  }}>
-    {message}
-  </div>
-)}
-          </form>
-          
-        ) : (
-          /* LOGIN / SIGNUP FORM */
-          <form onSubmit={handleSubmit} className="auth-form">
-            {!isLogin && (
-              <div className="input-group">
-                <input type="text" name="name" placeholder="Full Name" onChange={handleChange} required />
-              </div>
-            )}
-            <div className="input-group">
-              <input type="email" name="email" placeholder="Email Address" onChange={handleChange} required />
+            <div className="panel-footer">
+              <p>© 2026 Phoenix Ledger | Professional Terminal</p>
             </div>
-            <div className="input-group">
-              <input type="password" name="password" placeholder="Password" onChange={handleChange} required />
-            </div>
-
-            {isLogin && (
-              <div className="forgot-link-container" style={{ textAlign: 'right', marginBottom: '10px' }}>
-                <span onClick={() => setShowForgot(true)} style={{ cursor: 'pointer', fontSize: '12px' }}>
-                  Forgot Password?
-                </span>
-              </div>
-            )}
-<GoogleOAuthProvider clientId="966907046160-07v878bk42hi0b8ebis5vhi4tii3fup7.apps.googleusercontent.com">
-      <div>
-        <GoogleLogin
-          onSuccess={handleSuccess}
-          onError={() => {
-            console.log('Login Failed');
-          }}
-        />
-      </div>
-    </GoogleOAuthProvider>
-            <button type="submit" className="auth-btn">
-              {isLogin ? 'Sign In' : 'Sign Up'}
-            </button>
-          </form>
-        )}
-
-        <div className="auth-footer">
-          {!showForgot && (
-            <p onClick={() => { setIsLogin(!isLogin); setMessage(''); }}>
-              {isLogin ? "New here? Create an account" : "Already have an account? Log in"}
-            </p>
-          )}
+          </div>
         </div>
-  {message && !showForgot && (
-    <div style={{
-      padding: '10px',
-      marginBottom: '15px',
-      borderRadius: '5px',
-      textAlign: 'center',
-      backgroundColor: messageType === 'success' ? '#d4edda' : '#f0e2e2',
-      color: messageType === 'success' ? '#155724' : '#9e2531',
-      border: `1px solid ${messageType === 'success' ? '#c3e6cb' : '#f5c6cb'}`,
-      fontSize: '14px'
-    }}>
-      {message}
-    </div>
-  )}
+
+        {/* RIGHT: Scrollable Form Area */}
+        <div className="auth-right-panel">
+          <div className="form-scroll-viewport">
+            <div className="form-content-box">
+              
+              <div className="form-header">
+                <h2>
+                  {showForgot ? 'Terminal Recovery' : (isLogin ? 'Trader Login' : 'Initialize Account')}
+                </h2>
+                <p className="subtitle">Enter your credentials to access the floor</p>
+              </div>
+
+              {message && (
+                <div className={`status-pill ${messageType}`}>
+                  {messageType === 'success' ? '✓' : '⚠'} {message}
+                </div>
+              )}
+
+              <form onSubmit={showForgot ? handleForgotPassword : handleAuthSubmit} className="auth-form-compact">
+                
+                {!isLogin && !showForgot && (
+                  <div className="input-group">
+                    <label>Full Name</label>
+                    <input type="text" name="name" placeholder="John Doe" onChange={handleChange} required />
+                  </div>
+                )}
+
+                <div className="input-group">
+                  <label>Institutional Email</label>
+                  <input type="email" name="email" placeholder="trader@phoenix.com" value={formData.email} onChange={handleChange} required disabled={showForgot && step === 2} />
+                </div>
+
+                {!showForgot && (
+                  <div className="input-group">
+                    <label>Master Password</label>
+                    <input type="password" name="password" placeholder="••••••••" onChange={handleChange} required />
+                  </div>
+                )}
+
+                {showForgot && step === 2 && (
+                  <>
+                    <div className="input-group">
+                      <label>Verification OTP</label>
+                      <input type="text" name="otp" placeholder="6-digit code" onChange={handleChange} required />
+                    </div>
+                    <div className="input-group">
+                      <label>New Master Password</label>
+                      <input type="password" name="newPassword" placeholder="••••••••" onChange={handleChange} required />
+                    </div>
+                  </>
+                )}
+
+                {isLogin && !showForgot && (
+                  <div className="link-action-row">
+                    <span onClick={() => {setShowForgot(true); setMessage('');}} className="link-btn-text">Forgot Credentials?</span>
+                  </div>
+                )}
+
+                <button type="submit" className="prime-action-btn">
+                  {showForgot ? (step === 1 ? 'Request OTP' : 'Update Credentials') : (isLogin ? 'Initialize Session' : 'Create Account')}
+                </button>
+
+                {!showForgot && (
+                  <>
+                    <div className="ui-divider"><span>OR CONTINUE WITH</span></div>
+                    <div className="google-btn-wrapper">
+                      <GoogleOAuthProvider clientId="YOUR_CLIENT_ID_HERE">
+                        <GoogleLogin 
+                          onSuccess={handleSuccess} 
+                          onError={() => console.log('Auth Failed')}
+                          theme="filled_black" shape="pill" width="100%"
+                        />
+                      </GoogleOAuthProvider>
+                    </div>
+                  </>
+                )}
+
+                <div className="auth-footer-toggle">
+                  {showForgot ? (
+                    <p onClick={() => {setShowForgot(false); setStep(1); setMessage('');}} className="link-btn-text accent">Back to Login</p>
+                  ) : (
+                    <p onClick={() => {setIsLogin(!isLogin); setMessage('');}}>
+                      {isLogin ? "New to the floor?" : "Already a member?"} 
+                      <span className="accent"> {isLogin ? "Join Phoenix" : "Sign In"}</span>
+                    </p>
+                  )}
+                </div>
+              </form>
+
+            </div>
+          </div>
+        </div>
+
       </div>
     </div>
-  );                                      
+  );
 };
 
 export default Auth;
